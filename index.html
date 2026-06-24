@@ -1,0 +1,1509 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bati Avenue — SEA Product Tracking</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #f7f7f5;
+    --surface: #ffffff;
+    --border: #e4e3df;
+    --border-light: #eeede9;
+    --text: #1a1a18;
+    --text-muted: #6b6b68;
+    --text-faint: #a5a5a2;
+    --accent: #1a56db;
+    --accent-light: #eff4ff;
+    --green: #1a7a3f;
+    --green-bg: #ecfdf5;
+    --amber: #92400e;
+    --amber-bg: #fffbeb;
+    --red: #991b1b;
+    --red-bg: #fef2f2;
+    --blue: #1e40af;
+    --blue-bg: #eff6ff;
+    --gray: #374151;
+    --gray-bg: #f9fafb;
+    --font-ui: 'Inter', system-ui, -apple-system, sans-serif;
+    --font-data: 'JetBrains Mono', 'Fira Code', monospace;
+    --radius: 8px;
+    --radius-lg: 12px;
+    --shadow: 0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+    --shadow-md: 0 4px 12px rgba(0,0,0,.08);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--font-ui);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+
+  /* ── SIDEBAR ── */
+  .layout { display: flex; min-height: 100vh; }
+
+  .sidebar {
+    width: 220px;
+    flex-shrink: 0;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    z-index: 100;
+  }
+
+  .sidebar-logo {
+    padding: 20px 20px 16px;
+    border-bottom: 1px solid var(--border-light);
+  }
+
+  .logo-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    letter-spacing: -.02em;
+  }
+
+  .logo-icon {
+    width: 28px; height: 28px;
+    background: var(--accent);
+    border-radius: 7px;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .logo-icon svg { width: 16px; height: 16px; fill: #fff; }
+
+  .sidebar-account {
+    padding: 12px 16px;
+    margin: 12px 12px 0;
+    background: var(--accent-light);
+    border-radius: var(--radius);
+    border: 1px solid #c7d7f9;
+  }
+
+  .account-label { font-size: 10px; color: var(--accent); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+  .account-name { font-size: 13px; font-weight: 600; color: var(--blue); margin-top: 2px; }
+  .account-id { font-size: 10px; color: var(--text-muted); font-family: var(--font-data); }
+
+  .sidebar-nav {
+    padding: 16px 0;
+    flex: 1;
+  }
+
+  .nav-section {
+    padding: 0 12px;
+    margin-bottom: 4px;
+  }
+
+  .nav-section-label {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text-faint);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    padding: 0 8px;
+    margin-bottom: 4px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 8px 10px;
+    border-radius: var(--radius);
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--text-muted);
+    font-weight: 500;
+    transition: background .12s, color .12s;
+    user-select: none;
+    border: none;
+    background: none;
+    width: 100%;
+    text-align: left;
+  }
+
+  .nav-item:hover { background: var(--bg); color: var(--text); }
+  .nav-item.active { background: var(--accent-light); color: var(--accent); }
+  .nav-item svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+  .sidebar-footer {
+    padding: 12px;
+    border-top: 1px solid var(--border-light);
+  }
+
+  .refresh-btn {
+    width: 100%;
+    padding: 8px 12px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-muted);
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    transition: all .12s;
+  }
+
+  .refresh-btn:hover { background: var(--bg); color: var(--text); border-color: var(--accent); }
+  .refresh-btn svg { width: 14px; height: 14px; }
+
+  .last-refresh { font-size: 10px; color: var(--text-faint); text-align: center; margin-top: 6px; }
+
+  /* ── MAIN ── */
+  .main {
+    margin-left: 220px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── TOPBAR ── */
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+
+  .topbar-title { font-size: 15px; font-weight: 600; color: var(--text); }
+
+  .topbar-controls { display: flex; align-items: center; gap: 10px; }
+
+  .filter-group { display: flex; align-items: center; gap: 8px; }
+
+  select, input[type="text"] {
+    font-family: var(--font-ui);
+    font-size: 13px;
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+    outline: none;
+    cursor: pointer;
+    transition: border-color .12s;
+  }
+
+  select:focus, input[type="text"]:focus { border-color: var(--accent); }
+
+  .period-display {
+    font-size: 12px;
+    color: var(--text-muted);
+    background: var(--bg);
+    padding: 5px 10px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border-light);
+    font-weight: 500;
+  }
+
+  /* ── PAGE CONTENT ── */
+  .page { display: none; padding: 24px 28px; }
+  .page.active { display: block; }
+
+  /* ── KPI STRIP ── */
+  .kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 16px 18px;
+    box-shadow: var(--shadow);
+  }
+
+  .kpi-label { font-size: 11px; font-weight: 600; color: var(--text-faint); letter-spacing: .05em; text-transform: uppercase; margin-bottom: 6px; }
+  .kpi-value { font-size: 24px; font-weight: 700; color: var(--text); letter-spacing: -.03em; font-family: var(--font-data); }
+  .kpi-sub { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+  .kpi-up { color: var(--green); }
+  .kpi-down { color: var(--red); }
+
+  /* ── GRID LAYOUTS ── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .grid-1-2 { display: grid; grid-template-columns: 1fr 2fr; gap: 16px; margin-bottom: 16px; }
+
+  /* ── CARD ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 18px 20px;
+    box-shadow: var(--shadow);
+  }
+
+  .card-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .card-title-main { font-size: 14px; font-weight: 600; color: var(--text); letter-spacing: -.01em; text-transform: none; }
+
+  /* ── TABLES ── */
+  .table-wrap { overflow-x: auto; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  thead th {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-faint);
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  thead th:hover { color: var(--text); }
+  thead th.sort-active { color: var(--accent); }
+
+  tbody td {
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--border-light);
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: var(--bg); }
+
+  .td-num { font-family: var(--font-data); font-size: 12px; text-align: right; }
+  .td-title { max-width: 220px; }
+
+  /* ── BADGES ── */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 20px;
+    white-space: nowrap;
+  }
+
+  .badge-Rentable       { background: var(--green-bg); color: var(--green); }
+  .badge-Opportunite    { background: var(--blue-bg);  color: var(--blue); }
+  .badge-optimiser      { background: var(--amber-bg); color: var(--amber); }
+  .badge-Couteux        { background: var(--red-bg);   color: var(--red); }
+  .badge-zero           { background: var(--gray-bg);  color: var(--gray); }
+  .badge-nc             { background: var(--gray-bg);  color: var(--text-faint); }
+
+  /* ── BASCUL ── */
+  .bascul { font-size: 11px; font-weight: 600; white-space: nowrap; }
+  .bascul-up   { color: var(--green); }
+  .bascul-down { color: var(--red); }
+  .bascul-neu  { color: var(--text-faint); }
+
+  /* ── PILLS FILTER ── */
+  .pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+
+  .pill {
+    font-size: 12px;
+    font-weight: 500;
+    padding: 4px 12px;
+    border-radius: 20px;
+    cursor: pointer;
+    border: 1.5px solid transparent;
+    transition: all .1s;
+    background: var(--bg);
+    color: var(--text-muted);
+  }
+
+  .pill:hover { color: var(--text); }
+  .pill.active-pill { color: var(--text); border-color: var(--text); background: var(--surface); }
+  .pill-R { background: var(--green-bg); color: var(--green); }
+  .pill-R.active-pill { border-color: var(--green); }
+  .pill-O { background: var(--blue-bg); color: var(--blue); }
+  .pill-O.active-pill { border-color: var(--blue); }
+  .pill-A { background: var(--amber-bg); color: var(--amber); }
+  .pill-A.active-pill { border-color: var(--amber); }
+  .pill-C { background: var(--red-bg); color: var(--red); }
+  .pill-C.active-pill { border-color: var(--red); }
+  .pill-Z { background: var(--gray-bg); color: var(--gray); }
+  .pill-Z.active-pill { border-color: var(--gray); }
+
+  /* ── PAGINATION ── */
+  .pag { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 12px; color: var(--text-muted); }
+  .pag button { padding: 4px 10px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); cursor: pointer; font-size: 12px; }
+  .pag button:disabled { opacity: .4; cursor: default; }
+  .pag button:hover:not(:disabled) { background: var(--bg); }
+
+  /* ── SEARCH ── */
+  .search-row { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
+  .search-input { width: 220px; }
+
+  /* ── CHART LEGEND ── */
+  .chart-legend { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text-muted); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+  /* ── ALERT SECTION ── */
+  .alert-list { display: flex; flex-direction: column; gap: 0; }
+  .alert-row {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border-light);
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: start;
+    gap: 8px;
+  }
+  .alert-row:last-child { border-bottom: none; }
+  .alert-name { font-size: 12px; color: var(--text); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .alert-meta { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+  .alert-kpi { font-family: var(--font-data); font-size: 12px; text-align: right; }
+
+  /* ── TOP SECTIONS (page classif) ── */
+  .classif-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .classif-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow); }
+  .classif-header { padding: 12px 16px; border-bottom: 1px solid var(--border-light); display: flex; align-items: center; gap: 8px; }
+  .classif-header-label { font-size: 12px; font-weight: 700; letter-spacing: .03em; }
+  .classif-header-count { font-size: 11px; color: var(--text-muted); margin-left: auto; }
+  .classif-header.h-rent { background: var(--green-bg); }
+  .classif-header.h-rent .classif-header-label { color: var(--green); }
+  .classif-header.h-cout { background: var(--red-bg); }
+  .classif-header.h-cout .classif-header-label { color: var(--red); }
+  .classif-header.h-opti { background: var(--amber-bg); }
+  .classif-header.h-opti .classif-header-label { color: var(--amber); }
+  .classif-header.h-oppo { background: var(--blue-bg); }
+  .classif-header.h-oppo .classif-header-label { color: var(--blue); }
+
+  /* ── LOADING ── */
+  .loading-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(247,247,245,.92);
+    z-index: 200;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+  }
+
+  .loading-spinner {
+    width: 36px; height: 36px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin .7s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .loading-text { font-size: 14px; font-weight: 500; color: var(--text-muted); }
+  .loading-step { font-size: 12px; color: var(--text-faint); }
+
+  /* ── SETUP SCREEN ── */
+  .setup-screen {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 40px;
+  }
+
+  .setup-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 40px;
+    max-width: 480px;
+    width: 100%;
+    box-shadow: var(--shadow-md);
+  }
+
+  .setup-title { font-size: 20px; font-weight: 700; color: var(--text); margin-bottom: 6px; letter-spacing: -.02em; }
+  .setup-sub { font-size: 13px; color: var(--text-muted); margin-bottom: 28px; }
+
+  .form-group { margin-bottom: 16px; }
+  .form-label { display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 6px; letter-spacing: .04em; text-transform: uppercase; }
+  .form-input { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); font-family: var(--font-data); font-size: 13px; color: var(--text); background: var(--surface); outline: none; }
+  .form-input:focus { border-color: var(--accent); }
+  .form-hint { font-size: 11px; color: var(--text-faint); margin-top: 5px; }
+
+  .btn-primary {
+    width: 100%;
+    padding: 11px;
+    border-radius: var(--radius);
+    border: none;
+    background: var(--accent);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 8px;
+    transition: background .12s;
+  }
+
+  .btn-primary:hover { background: #1741b6; }
+
+  /* ── ERROR TOAST ── */
+  .toast {
+    position: fixed;
+    bottom: 24px; right: 24px;
+    background: var(--red-bg);
+    border: 1px solid #fca5a5;
+    color: var(--red);
+    padding: 12px 16px;
+    border-radius: var(--radius);
+    font-size: 13px;
+    max-width: 360px;
+    z-index: 999;
+    display: none;
+    box-shadow: var(--shadow-md);
+  }
+
+  .timeline-wrap { position: relative; width: 100%; height: 200px; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 900px) {
+    .kpi-strip { grid-template-columns: repeat(2, 1fr); }
+    .grid-2, .grid-1-2, .classif-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- SETUP SCREEN -->
+<div id="setup-screen" class="setup-screen">
+  <div class="setup-card">
+    <div class="setup-title">Bati Avenue — SEA Tracking</div>
+    <div class="setup-sub">Entrez votre clé API Anthropic pour connecter le tableau de bord à Google Ads en temps réel.</div>
+    <div class="form-group">
+      <label class="form-label">Clé API Anthropic</label>
+      <input type="password" class="form-input" id="api-key-input" placeholder="sk-ant-..." autocomplete="off">
+      <div class="form-hint">Stockée localement dans votre navigateur. Jamais transmise à un tiers.</div>
+    </div>
+    <button class="btn-primary" onclick="startDashboard()">Charger le dashboard →</button>
+  </div>
+</div>
+
+<!-- LOADING OVERLAY -->
+<div id="loading-overlay" class="loading-overlay" style="display:none">
+  <div class="loading-spinner"></div>
+  <div class="loading-text" id="loading-text">Connexion à Google Ads...</div>
+  <div class="loading-step" id="loading-step"></div>
+</div>
+
+<!-- MAIN LAYOUT -->
+<div id="app-layout" class="layout" style="display:none">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-badge">
+        <div class="logo-icon">
+          <svg viewBox="0 0 16 16"><path d="M2 11l4-6 3 4 2-2 3 4H2z"/></svg>
+        </div>
+        SEA Tracking
+      </div>
+    </div>
+
+    <div class="sidebar-account">
+      <div class="account-label">Compte actif</div>
+      <div class="account-name">Bati Avenue</div>
+      <div class="account-id">731-468-9721</div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section">
+        <div class="nav-section-label">Analyse</div>
+        <button class="nav-item active" onclick="showPage('overview')" id="nav-overview">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="6" height="6" rx="1"/><rect x="9" y="1" width="6" height="6" rx="1"/><rect x="1" y="9" width="6" height="6" rx="1"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg>
+          Vue générale
+        </button>
+        <button class="nav-item" onclick="showPage('campagnes')" id="nav-campagnes">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 12L5 7l3 3 3-4 4 5"/></svg>
+          Campagnes
+        </button>
+        <button class="nav-item" onclick="showPage('classification')" id="nav-classification">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h12M2 8h8M2 12h5"/></svg>
+          Classification
+        </button>
+        <button class="nav-item" onclick="showPage('historique')" id="nav-historique">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><path d="M8 4v4l3 2"/></svg>
+          Historique
+        </button>
+      </div>
+    </nav>
+
+    <div class="sidebar-footer">
+      <button class="refresh-btn" onclick="refreshData()">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M13.5 4A6 6 0 1 0 14 8"/><path d="M13 1v3h-3"/></svg>
+        Actualiser
+      </button>
+      <div class="last-refresh" id="last-refresh">—</div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- TOPBAR -->
+    <div class="topbar">
+      <div class="topbar-title" id="topbar-title">Vue générale</div>
+      <div class="topbar-controls">
+        <div class="period-display" id="period-display">30 derniers jours</div>
+        <select id="global-campagne-filter" onchange="onGlobalCampagneFilter(this.value)">
+          <option value="">Toutes les campagnes</option>
+        </select>
+        <select id="global-statut-filter" onchange="onGlobalStatutFilter(this.value)">
+          <option value="">Tous les statuts</option>
+          <option value="Rentable">Rentable</option>
+          <option value="Opportunité">Opportunité</option>
+          <option value="À optimiser">À optimiser</option>
+          <option value="Coûteux">Coûteux</option>
+          <option value="Zéro conversion">Zéro conversion</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- PAGE: OVERVIEW -->
+    <div id="page-overview" class="page active">
+      <div class="kpi-strip" id="kpi-strip"></div>
+      <div class="grid-1-2">
+        <div class="card">
+          <div class="card-title">Statut 30j — répartition</div>
+          <div class="chart-legend" id="leg-statut"></div>
+          <div style="position:relative;height:200px"><canvas id="chart-statut"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Coûts et CA par campagne</div>
+          <div style="position:relative;height:220px"><canvas id="chart-camp-costs"></canvas></div>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-title card-title-main" style="margin-bottom:14px">
+          Tous les produits
+          <div style="display:flex;gap:8px;align-items:center">
+            <input type="text" class="search-input" placeholder="Rechercher produit / offer_id..." oninput="onSearch(this.value)">
+          </div>
+        </div>
+        <div class="pills" id="pills-overview"></div>
+        <div class="table-wrap">
+          <table id="table-overview">
+            <thead>
+              <tr>
+                <th onclick="setTableSort('offer_id')">offer_id</th>
+                <th onclick="setTableSort('campagne')">Campagne</th>
+                <th>Type</th>
+                <th onclick="setTableSort('titre')">Titre produit</th>
+                <th onclick="setTableSort('statut30j')">Statut 30j</th>
+                <th onclick="setTableSort('statut7j')">Statut 7j</th>
+                <th onclick="setTableSort('couts')" class="sort-active">Coûts (€) ↕</th>
+                <th onclick="setTableSort('ca')">CA (€)</th>
+                <th onclick="setTableSort('roas')">ROAS</th>
+                <th onclick="setTableSort('roi')">ROI</th>
+                <th>Bascul.</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-overview"></tbody>
+          </table>
+        </div>
+        <div class="pag" id="pag-overview"></div>
+      </div>
+    </div>
+
+    <!-- PAGE: CAMPAGNES -->
+    <div id="page-campagnes" class="page">
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-title card-title-main">Performances par campagne</div>
+        <div class="table-wrap">
+          <table id="table-campagnes">
+            <thead>
+              <tr>
+                <th>Campagne</th>
+                <th>Type</th>
+                <th onclick="setCampSort('couts')">Coûts (€) ↕</th>
+                <th onclick="setCampSort('ca')">CA (€)</th>
+                <th onclick="setCampSort('roas')">ROAS</th>
+                <th onclick="setCampSort('roi')">ROI</th>
+                <th onclick="setCampSort('conversions')">Conversions</th>
+                <th onclick="setCampSort('nb')">Produits</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-campagnes"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Répartition des statuts par campagne</div>
+        <div class="chart-legend" id="leg-camp-statut"></div>
+        <div style="position:relative;height:280px"><canvas id="chart-camp-statut"></canvas></div>
+      </div>
+    </div>
+
+    <!-- PAGE: CLASSIFICATION -->
+    <div id="page-classification" class="page">
+      <div class="classif-grid" id="classif-grid"></div>
+    </div>
+
+    <!-- PAGE: HISTORIQUE -->
+    <div id="page-historique" class="page">
+      <div class="grid-2" style="margin-bottom:16px">
+        <div class="card">
+          <div class="card-title">Coûts et CA au fil du temps</div>
+          <div class="timeline-wrap"><canvas id="chart-timeline-costs"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-title">ROI au fil du temps</div>
+          <div class="timeline-wrap"><canvas id="chart-timeline-roi"></canvas></div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title card-title-main">Snapshots statuts</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr>
+                <th>Date</th>
+                <th>Statut 7j</th>
+                <th class="td-num">Produits</th>
+              </tr></thead>
+              <tbody id="tbody-snapshots"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title card-title-main">Basculements détectés</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr>
+                <th>Produit</th>
+                <th>Campagne</th>
+                <th>Statut 7j récent</th>
+                <th>Statut 7j préc.</th>
+                <th>Basculement</th>
+                <th class="td-num">ROI</th>
+              </tr></thead>
+              <tbody id="tbody-basculements"></tbody>
+            </table>
+          </div>
+          <div class="pag" id="pag-bascul"></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /main -->
+</div><!-- /layout -->
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════
+//  CONFIG MÉTIER
+// ══════════════════════════════════════════════
+const CFG = {
+  CUSTOMER_ID: '7314689721',
+  TAUX_MARGE: 0.245,
+  COEFF_COUTS: 1.05,
+  ROI_RENTABLE: 1.8,
+  ROI_OPTIMISER: 1.0,
+  BUDGET_MINIMUM: 10.0,
+  PERIODE_JOURS: 30,
+  FENETRE_7J: 7,
+  MCP_URL: 'https://google-ads-mcp-966971017440.europe-west1.run.app/mcp',
+};
+
+// ══════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════
+let STATE = {
+  apiKey: '',
+  prods30j: [],
+  prods7j: [],
+  idx7jPrec: {},
+  campagnes: [],
+  timelineData: [],
+  filterStatut: '',
+  filterCampagne: '',
+  searchQuery: '',
+  tableSort: { col: 'couts', dir: 'desc' },
+  campSort: { col: 'couts', dir: 'desc' },
+  page: 1,
+  pageBascul: 1,
+};
+
+const PAGE_SIZE = 100;
+const CHARTS = {};
+
+// ══════════════════════════════════════════════
+//  DATES
+// ══════════════════════════════════════════════
+function dateStr(daysAgo) {
+  const d = new Date();
+  d.setDate(d.getDate() - daysAgo);
+  return d.toISOString().split('T')[0];
+}
+
+function fmtDate(s) {
+  if (!s) return '—';
+  const d = new Date(s);
+  return d.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' });
+}
+
+// ══════════════════════════════════════════════
+//  LOGIQUE MÉTIER
+// ══════════════════════════════════════════════
+function calcROI(ca, couts) {
+  if (couts > 0 && ca > 0) return Math.round(((ca * CFG.TAUX_MARGE) / (couts * CFG.COEFF_COUTS)) * 100) / 100;
+  return null;
+}
+
+function calcROAS(ca, couts) {
+  if (couts > 0 && ca > 0) return Math.round((ca / couts) * 100) / 100;
+  return null;
+}
+
+function classifier(p, roi) {
+  if (p.conversions === 0 && p.couts > 0) return 'Zéro conversion';
+  const ok = p.couts >= CFG.BUDGET_MINIMUM;
+  if (roi !== null && roi >= CFG.ROI_RENTABLE && ok)  return 'Rentable';
+  if (roi !== null && roi >= CFG.ROI_RENTABLE && !ok) return 'Opportunité';
+  if (roi !== null && roi >= CFG.ROI_OPTIMISER && ok) return 'À optimiser';
+  if (roi !== null && roi < CFG.ROI_OPTIMISER && ok)  return 'Coûteux';
+  return 'Non classé';
+}
+
+function processRows(rows) {
+  const dict = {};
+  for (const r of rows) {
+    const key = (r['segments.product_item_id'] || '') + '|||' + (r['campaign.name'] || '');
+    if (!dict[key]) {
+      dict[key] = {
+        offer_id: r['segments.product_item_id'] || '',
+        titre: r['segments.product_title'] || '',
+        marque: r['segments.product_brand'] || '',
+        categorie: r['segments.product_type_l1'] || '',
+        campagne: r['campaign.name'] || '',
+        type_campagne: r['campaign.advertising_channel_type'] || '',
+        impressions: 0, clics: 0, couts: 0, conversions: 0, ca: 0,
+      };
+    }
+    const p = dict[key];
+    p.impressions += parseInt(r['metrics.impressions'] || 0);
+    p.clics       += parseInt(r['metrics.clicks'] || 0);
+    p.couts       += parseInt(r['metrics.cost_micros'] || 0) / 1_000_000;
+    p.conversions += parseFloat(r['metrics.conversions'] || 0);
+    p.ca          += parseFloat(r['metrics.conversions_value'] || 0);
+  }
+  return Object.values(dict).map(p => {
+    const roi = calcROI(p.ca, p.couts);
+    return {
+      ...p,
+      couts: Math.round(p.couts * 100) / 100,
+      ca: Math.round(p.ca * 100) / 100,
+      conversions: Math.round(p.conversions * 100) / 100,
+      roi,
+      roas: calcROAS(p.ca, p.couts),
+      tx_conv: p.clics > 0 ? Math.round((p.conversions / p.clics) * 10000) / 100 : null,
+      panier: p.conversions > 0 ? Math.round((p.ca / p.conversions) * 100) / 100 : null,
+      statut: classifier(p, roi),
+    };
+  });
+}
+
+// ══════════════════════════════════════════════
+//  API CALL
+// ══════════════════════════════════════════════
+async function callAPI(userMsg) {
+  const resp = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': STATE.apiKey,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true',
+    },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-6',
+      max_tokens: 8096,
+      mcp_servers: [{ type: 'url', url: CFG.MCP_URL, name: 'google-ads' }],
+      messages: [{ role: 'user', content: userMsg }],
+    }),
+  });
+  if (!resp.ok) {
+    const err = await resp.json().catch(() => ({}));
+    throw new Error(err.error?.message || `HTTP ${resp.status}`);
+  }
+  const data = await resp.json();
+  let text = '';
+  for (const b of (data.content || [])) {
+    if (b.type === 'text') text += b.text;
+    if (b.type === 'mcp_tool_result') {
+      for (const c of (b.content || [])) { if (c.type === 'text') text += c.text; }
+    }
+  }
+  return text;
+}
+
+function parseJSONResponse(text) {
+  try {
+    return JSON.parse(text.replace(/```json|```/g, '').trim());
+  } catch {
+    const m = text.match(/\[[\s\S]*\]/);
+    if (m) return JSON.parse(m[0]);
+    return [];
+  }
+}
+
+// ══════════════════════════════════════════════
+//  CHARGEMENT DONNÉES
+// ══════════════════════════════════════════════
+async function loadData() {
+  const d30min = dateStr(CFG.PERIODE_JOURS);
+  const d7max  = dateStr(1);
+  const d7jPrecMin = dateStr(CFG.FENETRE_7J * 2);
+  const d7jPrecMax = dateStr(CFG.FENETRE_7J + 1);
+  const d7jMin = dateStr(CFG.FENETRE_7J);
+
+  // ── Requête 30j principale ──
+  setLoadingStep('Extraction produits 30 jours...');
+  const q30j = `For Google Ads customer ID ${CFG.CUSTOMER_ID}, execute this GAQL query. Return ONLY a raw JSON array, no markdown, no explanation:
+
+SELECT segments.product_item_id, segments.product_title, segments.product_brand, segments.product_type_l1, campaign.name, campaign.advertising_channel_type, metrics.impressions, metrics.clicks, metrics.cost_micros, metrics.conversions, metrics.conversions_value FROM shopping_performance_view WHERE segments.date BETWEEN '${d30min}' AND '${d7max}' AND metrics.cost_micros > 0 ORDER BY metrics.cost_micros DESC`;
+
+  // ── Requête fenêtre 7j précédente ──
+  setLoadingStep('Extraction fenêtre J-8/J-14 pour basculements...');
+  const q7jPrec = `For Google Ads customer ID ${CFG.CUSTOMER_ID}, execute this GAQL query. Return ONLY a raw JSON array, no markdown, no explanation:
+
+SELECT segments.product_item_id, segments.product_title, campaign.name, metrics.impressions, metrics.clicks, metrics.cost_micros, metrics.conversions, metrics.conversions_value FROM shopping_performance_view WHERE segments.date BETWEEN '${d7jPrecMin}' AND '${d7jPrecMax}' AND metrics.cost_micros > 0`;
+
+  const [text30j, text7jPrec] = await Promise.all([
+    callAPI(q30j),
+    callAPI(q7jPrec),
+  ]);
+
+  const rows30j     = parseJSONResponse(text30j);
+  const rows7jPrec  = parseJSONResponse(text7jPrec);
+
+  setLoadingStep('Calcul ROI et classification...');
+
+  STATE.prods30j = processRows(rows30j);
+
+  // Fenêtre 7j récente = lignes dans [J-7, J-1] du jeu 30j
+  const rows7j = rows30j.filter(r => {
+    const d = r['segments.date'] || '';
+    return d >= d7jMin && d <= d7max;
+  });
+  STATE.prods7j = processRows(rows7j.length > 0 ? rows7j : rows30j);
+
+  // Index statuts 7j précédents
+  const prods7jPrecList = processRows(rows7jPrec);
+  STATE.idx7jPrec = {};
+  for (const p of prods7jPrecList) {
+    STATE.idx7jPrec[p.offer_id + '|||' + p.campagne] = p.statut;
+  }
+
+  // Ajouter statut7j à chaque produit 30j
+  const idx7j = {};
+  for (const p of STATE.prods7j) idx7j[p.offer_id + '|||' + p.campagne] = p.statut;
+  for (const p of STATE.prods30j) {
+    p.statut7j = idx7j[p.offer_id + '|||' + p.campagne] || 'Insuffisant';
+    p.statut30j = p.statut;
+    const prev = STATE.idx7jPrec[p.offer_id + '|||' + p.campagne];
+    p.bascul = (prev && prev !== 'Insuffisant' && prev !== p.statut7j) ? { prev, curr: p.statut7j } : null;
+  }
+
+  // Agrégation campagnes
+  buildCampagnesData();
+
+  // Timeline simulée à partir des données disponibles (on génère une courbe J-30 à J-1)
+  buildTimeline(rows30j);
+
+  // Populate campagne filter
+  const campNames = [...new Set(STATE.prods30j.map(p => p.campagne))].sort();
+  const sel1 = document.getElementById('global-campagne-filter');
+  sel1.innerHTML = '<option value="">Toutes les campagnes</option>';
+  for (const c of campNames) {
+    const o = document.createElement('option');
+    o.value = c; o.textContent = c;
+    sel1.appendChild(o);
+  }
+}
+
+function buildCampagnesData() {
+  const dict = {};
+  for (const p of STATE.prods30j) {
+    if (!dict[p.campagne]) dict[p.campagne] = { campagne: p.campagne, type_campagne: p.type_campagne, couts: 0, ca: 0, conversions: 0, nb: 0, statuts: {} };
+    const c = dict[p.campagne];
+    c.couts += p.couts;
+    c.ca += p.ca;
+    c.conversions += p.conversions;
+    c.nb++;
+    c.statuts[p.statut] = (c.statuts[p.statut] || 0) + 1;
+  }
+  STATE.campagnes = Object.values(dict).map(c => ({
+    ...c,
+    couts: Math.round(c.couts * 100) / 100,
+    ca: Math.round(c.ca * 100) / 100,
+    conversions: Math.round(c.conversions * 100) / 100,
+    roas: calcROAS(c.ca, c.couts),
+    roi: calcROI(c.ca, c.couts),
+  }));
+}
+
+function buildTimeline(rows) {
+  // Agréger par date
+  const byDate = {};
+  for (const r of rows) {
+    const d = r['segments.date'];
+    if (!d) continue;
+    if (!byDate[d]) byDate[d] = { couts: 0, ca: 0, conversions: 0 };
+    byDate[d].couts += parseInt(r['metrics.cost_micros'] || 0) / 1_000_000;
+    byDate[d].ca    += parseFloat(r['metrics.conversions_value'] || 0);
+    byDate[d].conversions += parseFloat(r['metrics.conversions'] || 0);
+  }
+  STATE.timelineData = Object.entries(byDate)
+    .sort((a, b) => a[0] > b[0] ? 1 : -1)
+    .map(([date, v]) => ({
+      date,
+      couts: Math.round(v.couts),
+      ca: Math.round(v.ca),
+      roi: calcROI(v.ca, v.couts) || 0,
+    }));
+}
+
+// ══════════════════════════════════════════════
+//  RENDU
+// ══════════════════════════════════════════════
+const STATUT_COLORS = {
+  'Rentable':        '#15803d',
+  'Opportunité':     '#1d4ed8',
+  'À optimiser':     '#b45309',
+  'Coûteux':         '#b91c1c',
+  'Zéro conversion': '#6b7280',
+  'Non classé':      '#9ca3af',
+  'Insuffisant':     '#d1d5db',
+};
+
+function badgeCls(s) {
+  if (s === 'Rentable')        return 'badge badge-Rentable';
+  if (s === 'Opportunité')     return 'badge badge-Opportunite';
+  if (s === 'À optimiser')     return 'badge badge-optimiser';
+  if (s === 'Coûteux')         return 'badge badge-Couteux';
+  if (s === 'Zéro conversion') return 'badge badge-zero';
+  return 'badge badge-nc';
+}
+
+function fmtEur(v) { return v != null ? v.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €' : '—'; }
+function fmtNum(v, d=2) { return v != null ? v.toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d }) : '—'; }
+
+function renderKPIs() {
+  const p = STATE.prods30j;
+  const totalCouts = p.reduce((s, x) => s + x.couts, 0);
+  const totalCA    = p.reduce((s, x) => s + x.ca, 0);
+  const totalConv  = p.reduce((s, x) => s + x.conversions, 0);
+  const roi        = calcROI(totalCA, totalCouts);
+  const roas       = calcROAS(totalCA, totalCouts);
+  const basculNb   = p.filter(x => x.bascul).length;
+  const basculDown = p.filter(x => x.bascul && ['Coûteux','Zéro conversion'].includes(x.bascul.curr)).length;
+
+  document.getElementById('kpi-strip').innerHTML = `
+    <div class="kpi-card">
+      <div class="kpi-label">Dépenses totales</div>
+      <div class="kpi-value">${Math.round(totalCouts).toLocaleString('fr-FR')} €</div>
+      <div class="kpi-sub">${p.length.toLocaleString('fr-FR')} produits analysés</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">CA Total</div>
+      <div class="kpi-value">${Math.round(totalCA).toLocaleString('fr-FR')} €</div>
+      <div class="kpi-sub kpi-up">ROAS ${fmtNum(roas)}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Conversions</div>
+      <div class="kpi-value">${Math.round(totalConv).toLocaleString('fr-FR')}</div>
+      <div class="kpi-sub">panier moy. ${totalConv > 0 ? fmtEur(Math.round(totalCA / totalConv)) : '—'}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">ROI Moyen</div>
+      <div class="kpi-value">${roi != null ? fmtNum(roi) : '—'}</div>
+      <div class="kpi-sub ${roi >= CFG.ROI_RENTABLE ? 'kpi-up' : roi >= CFG.ROI_OPTIMISER ? '' : 'kpi-down'}">seuil rentable ${CFG.ROI_RENTABLE}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Basculements 7j</div>
+      <div class="kpi-value">${basculNb}</div>
+      <div class="kpi-sub"><span class="kpi-up">↑ ${basculNb - basculDown}</span> &nbsp;<span class="kpi-down">↓ ${basculDown} Coûteux</span></div>
+    </div>`;
+}
+
+function renderChartStatut() {
+  const counts = {};
+  for (const p of STATE.prods30j) counts[p.statut] = (counts[p.statut] || 0) + 1;
+  const labels = Object.keys(counts);
+  const vals   = labels.map(l => counts[l]);
+  const colors = labels.map(l => STATUT_COLORS[l] || '#ccc');
+
+  document.getElementById('leg-statut').innerHTML = labels.map((l, i) =>
+    `<div class="legend-item"><div class="legend-dot" style="background:${colors[i]}"></div>${l} <strong>${vals[i]}</strong></div>`
+  ).join('');
+
+  if (CHARTS.statut) CHARTS.statut.destroy();
+  CHARTS.statut = new Chart(document.getElementById('chart-statut'), {
+    type: 'doughnut',
+    data: { labels, datasets: [{ data: vals, backgroundColor: colors, borderWidth: 0 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } },
+  });
+}
+
+function renderChartCampCosts() {
+  const sorted = [...STATE.campagnes].sort((a, b) => b.couts - a.couts);
+  const labels = sorted.map(c => c.campagne.replace('SHOP - ', '').replace('PMAX - ', 'PMax '));
+
+  if (CHARTS.campCosts) CHARTS.campCosts.destroy();
+  CHARTS.campCosts = new Chart(document.getElementById('chart-camp-costs'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Coûts (€)', data: sorted.map(c => c.couts), backgroundColor: '#ef4444', borderWidth: 0 },
+        { label: 'CA (€)',    data: sorted.map(c => c.ca),    backgroundColor: '#22c55e', borderWidth: 0, yAxisID: 'y2' },
+      ],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { font: { size: 10 }, maxRotation: 45, autoSkip: false } },
+        y: { beginAtZero: true, ticks: { font: { size: 10 }, callback: v => v >= 1000 ? (v/1000) + 'k' : v } },
+        y2: { position: 'right', beginAtZero: true, ticks: { font: { size: 10 }, callback: v => v >= 1000 ? (v/1000) + 'k' : v }, grid: { drawOnChartArea: false } },
+      },
+    },
+  });
+}
+
+// ── TABLE OVERVIEW ──
+function getFilteredProds() {
+  return STATE.prods30j.filter(p => {
+    if (STATE.filterStatut && p.statut !== STATE.filterStatut) return false;
+    if (STATE.filterCampagne && p.campagne !== STATE.filterCampagne) return false;
+    if (STATE.searchQuery) {
+      const q = STATE.searchQuery;
+      if (!p.titre.toLowerCase().includes(q) && !p.offer_id.toLowerCase().includes(q)) return false;
+    }
+    return true;
+  }).sort((a, b) => {
+    const col = STATE.tableSort.col;
+    const va = a[col] ?? (STATE.tableSort.dir === 'desc' ? -Infinity : Infinity);
+    const vb = b[col] ?? (STATE.tableSort.dir === 'desc' ? -Infinity : Infinity);
+    if (typeof va === 'string') return STATE.tableSort.dir === 'desc' ? vb.localeCompare(va) : va.localeCompare(vb);
+    return STATE.tableSort.dir === 'desc' ? vb - va : va - vb;
+  });
+}
+
+function renderTableOverview() {
+  const filtered = getFilteredProds();
+  const start = (STATE.page - 1) * PAGE_SIZE;
+  const page  = filtered.slice(start, start + PAGE_SIZE);
+
+  document.getElementById('tbody-overview').innerHTML = page.map(p => {
+    const bHtml = p.bascul
+      ? `<span class="bascul ${['Coûteux','Zéro conversion'].includes(p.bascul.curr) ? 'bascul-down' : 'bascul-up'}">${['Coûteux','Zéro conversion'].includes(p.bascul.curr) ? '↓' : '↑'} ${p.bascul.prev} → ${p.bascul.curr}</span>`
+      : '<span style="color:#d1d5db">—</span>';
+    return `<tr>
+      <td style="font-family:var(--font-data);font-size:11px">${p.offer_id}</td>
+      <td style="font-size:12px;max-width:130px;overflow:hidden;text-overflow:ellipsis" title="${p.campagne}">${p.campagne}</td>
+      <td><span style="font-size:10px;background:${p.type_campagne==='SHOPPING'?'#ecfdf5':'#eff6ff'};color:${p.type_campagne==='SHOPPING'?'#15803d':'#1d4ed8'};padding:2px 6px;border-radius:10px;font-weight:600">${p.type_campagne==='SHOPPING'?'SHOP':'PMax'}</span></td>
+      <td class="td-title" title="${p.titre}">${p.titre}</td>
+      <td><span class="${badgeCls(p.statut30j)}">${p.statut30j}</span></td>
+      <td><span class="${badgeCls(p.statut7j || p.statut)}">${p.statut7j || p.statut}</span></td>
+      <td class="td-num">${fmtEur(p.couts)}</td>
+      <td class="td-num">${fmtEur(p.ca)}</td>
+      <td class="td-num">${fmtNum(p.roas)}</td>
+      <td class="td-num">${fmtNum(p.roi)}</td>
+      <td>${bHtml}</td>
+    </tr>`;
+  }).join('');
+
+  const pages = Math.ceil(filtered.length / PAGE_SIZE);
+  document.getElementById('pag-overview').innerHTML =
+    `<span>${filtered.length.toLocaleString('fr-FR')} produits</span>` +
+    (pages > 1 ? ` <button onclick="changePage(${STATE.page - 1})" ${STATE.page === 1 ? 'disabled' : ''}>←</button>
+      <span>Page ${STATE.page} / ${pages}</span>
+      <button onclick="changePage(${STATE.page + 1})" ${STATE.page === pages ? 'disabled' : ''}>→</button>` : '');
+}
+
+function renderPillsOverview() {
+  const counts = { all: STATE.prods30j.length };
+  for (const p of STATE.prods30j) counts[p.statut] = (counts[p.statut] || 0) + 1;
+  const defs = [
+    { k: 'all', lbl: 'Tous', cls: '' },
+    { k: 'Rentable', lbl: 'Rentable', cls: 'pill-R' },
+    { k: 'Opportunité', lbl: 'Opportunité', cls: 'pill-O' },
+    { k: 'À optimiser', lbl: 'À optimiser', cls: 'pill-A' },
+    { k: 'Coûteux', lbl: 'Coûteux', cls: 'pill-C' },
+    { k: 'Zéro conversion', lbl: 'Zéro conv.', cls: 'pill-Z' },
+  ];
+  document.getElementById('pills-overview').innerHTML = defs.map(d => {
+    const active = STATE.filterStatut === (d.k === 'all' ? '' : d.k);
+    return `<span class="pill ${d.cls} ${active ? 'active-pill' : ''}" onclick="setStatutFilter('${d.k === 'all' ? '' : d.k}')">${d.lbl} <strong>${counts[d.k] || 0}</strong></span>`;
+  }).join('');
+}
+
+// ── TABLE CAMPAGNES ──
+function renderTableCampagnes() {
+  const sorted = [...STATE.campagnes].sort((a, b) => {
+    const va = a[STATE.campSort.col] ?? -Infinity;
+    const vb = b[STATE.campSort.col] ?? -Infinity;
+    return STATE.campSort.dir === 'desc' ? vb - va : va - vb;
+  });
+
+  document.getElementById('tbody-campagnes').innerHTML = sorted.map(c => `
+    <tr>
+      <td style="font-weight:500">${c.campagne}</td>
+      <td><span style="font-size:10px;background:${c.type_campagne==='SHOPPING'?'#ecfdf5':'#eff6ff'};color:${c.type_campagne==='SHOPPING'?'#15803d':'#1d4ed8'};padding:2px 6px;border-radius:10px;font-weight:600">${c.type_campagne==='SHOPPING'?'SHOPPING':'PERF MAX'}</span></td>
+      <td class="td-num">${fmtEur(c.couts)}</td>
+      <td class="td-num">${fmtEur(c.ca)}</td>
+      <td class="td-num" style="color:${c.roas>=9?'#15803d':c.roas>=4?'#b45309':'#b91c1c'}">${fmtNum(c.roas)}</td>
+      <td class="td-num" style="color:${c.roi>=CFG.ROI_RENTABLE?'#15803d':c.roi>=CFG.ROI_OPTIMISER?'#b45309':'#b91c1c'}">${fmtNum(c.roi)}</td>
+      <td class="td-num">${fmtNum(c.conversions)}</td>
+      <td class="td-num">${c.nb.toLocaleString('fr-FR')}</td>
+    </tr>`).join('');
+}
+
+function renderChartCampStatut() {
+  const camps = [...STATE.campagnes].sort((a, b) => b.couts - a.couts);
+  const labels = camps.map(c => c.campagne.replace('SHOP - ', '').replace('PMAX - ', 'PMax '));
+  const statuts = ['Rentable', 'Opportunité', 'À optimiser', 'Coûteux', 'Zéro conversion', 'Non classé'];
+
+  document.getElementById('leg-camp-statut').innerHTML = statuts.map(s =>
+    `<div class="legend-item"><div class="legend-dot" style="background:${STATUT_COLORS[s]}"></div>${s}</div>`
+  ).join('');
+
+  if (CHARTS.campStatut) CHARTS.campStatut.destroy();
+  CHARTS.campStatut = new Chart(document.getElementById('chart-camp-statut'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: statuts.map(s => ({
+        label: s,
+        data: camps.map(c => c.statuts[s] || 0),
+        backgroundColor: STATUT_COLORS[s],
+        borderWidth: 0,
+      })),
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { stacked: true, ticks: { font: { size: 10 }, maxRotation: 45 } },
+        y: { stacked: true, beginAtZero: true, ticks: { font: { size: 10 } } },
+      },
+    },
+  });
+}
+
+// ── PAGE CLASSIFICATION ──
+function renderClassification() {
+  const all = STATE.prods30j;
+  const defs = [
+    { key: 'Rentable',    cls: 'h-rent', icon: '↑', limit: 100 },
+    { key: 'Coûteux',     cls: 'h-cout', icon: '↓', limit: 100 },
+    { key: 'À optimiser', cls: 'h-opti', icon: '~', limit: 100 },
+    { key: 'Opportunité', cls: 'h-oppo', icon: '◎', limit: 100 },
+  ];
+
+  const html = defs.map(d => {
+    const prods = all.filter(p => p.statut === d.key).sort((a, b) => b.couts - a.couts).slice(0, d.limit);
+    const rows = prods.map(p => `<tr>
+      <td style="font-family:var(--font-data);font-size:10px;max-width:100px;overflow:hidden;text-overflow:ellipsis">${p.offer_id}</td>
+      <td class="td-title" title="${p.titre}" style="max-width:160px">${p.titre}</td>
+      <td style="font-size:11px;max-width:100px;overflow:hidden;text-overflow:ellipsis">${p.campagne}</td>
+      <td class="td-num">${fmtEur(p.couts)}</td>
+      <td class="td-num">${fmtEur(p.ca)}</td>
+      <td class="td-num">${fmtNum(p.roas)}</td>
+      <td class="td-num">${fmtNum(p.roi)}</td>
+      <td class="td-num">${fmtNum(p.conversions)}</td>
+    </tr>`).join('');
+
+    return `<div class="classif-card">
+      <div class="classif-header ${d.cls}">
+        <span style="font-size:14px">${d.icon}</span>
+        <span class="classif-header-label">${d.key}</span>
+        <span class="classif-header-count">${prods.length} produits</span>
+      </div>
+      <div class="table-wrap" style="max-height:380px;overflow-y:auto">
+        <table>
+          <thead><tr>
+            <th>offer_id</th><th>Titre</th><th>Campagne</th>
+            <th>Coûts</th><th>CA</th><th>ROAS</th><th>ROI</th><th>Conv.</th>
+          </tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('classif-grid').innerHTML = html;
+}
+
+// ── PAGE HISTORIQUE ──
+function renderHistorique() {
+  // Timeline costs
+  const labels = STATE.timelineData.map(d => fmtDate(d.date));
+  if (CHARTS.timelineCosts) CHARTS.timelineCosts.destroy();
+  CHARTS.timelineCosts = new Chart(document.getElementById('chart-timeline-costs'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Coûts (€)', data: STATE.timelineData.map(d => d.couts), borderColor: '#ef4444', backgroundColor: 'rgba(239,68,68,.08)', fill: true, tension: .3, borderWidth: 1.5, pointRadius: 2 },
+        { label: 'CA (€)',    data: STATE.timelineData.map(d => d.ca),    borderColor: '#22c55e', backgroundColor: 'rgba(34,197,94,.08)',  fill: true, tension: .3, borderWidth: 1.5, pointRadius: 2, yAxisID: 'y2' },
+      ],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { font: { size: 9 }, maxTicksLimit: 10 } },
+        y: { beginAtZero: true, ticks: { font: { size: 9 }, callback: v => v >= 1000 ? (v/1000).toFixed(0) + 'k' : v } },
+        y2: { position: 'right', beginAtZero: true, ticks: { font: { size: 9 }, callback: v => v >= 1000 ? (v/1000).toFixed(0) + 'k' : v }, grid: { drawOnChartArea: false } },
+      },
+    },
+  });
+
+  // Timeline ROI
+  if (CHARTS.timelineROI) CHARTS.timelineROI.destroy();
+  CHARTS.timelineROI = new Chart(document.getElementById('chart-timeline-roi'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{ label: 'ROI', data: STATE.timelineData.map(d => d.roi), borderColor: '#1d4ed8', backgroundColor: 'rgba(29,78,216,.08)', fill: true, tension: .3, borderWidth: 1.5, pointRadius: 2 }],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { font: { size: 9 }, maxTicksLimit: 10 } },
+        y: { beginAtZero: true, ticks: { font: { size: 9 } } },
+      },
+    },
+  });
+
+  // Snapshots
+  const today = new Date().toISOString().split('T')[0];
+  const counts = {};
+  for (const p of STATE.prods7j) counts[p.statut] = (counts[p.statut] || 0) + 1;
+  document.getElementById('tbody-snapshots').innerHTML = Object.entries(counts)
+    .sort((a, b) => b[1] - a[1])
+    .map(([s, n]) => `<tr>
+      <td style="font-family:var(--font-data);font-size:11px">${today}</td>
+      <td><span class="${badgeCls(s)}">${s}</span></td>
+      <td class="td-num">${n.toLocaleString('fr-FR')}</td>
+    </tr>`).join('');
+
+  // Basculements
+  const basculs = STATE.prods30j.filter(p => p.bascul).sort((a, b) => b.couts - a.couts);
+  const bStart = (STATE.pageBascul - 1) * PAGE_SIZE;
+  const bPage  = basculs.slice(bStart, bStart + PAGE_SIZE);
+
+  document.getElementById('tbody-basculements').innerHTML = bPage.map(p => {
+    const isDown = ['Coûteux','Zéro conversion'].includes(p.bascul.curr);
+    return `<tr>
+      <td class="td-title" title="${p.titre}">${p.titre}</td>
+      <td style="font-size:11px">${p.campagne}</td>
+      <td><span class="${badgeCls(p.bascul.curr)}">${p.bascul.curr}</span></td>
+      <td><span class="${badgeCls(p.bascul.prev)}">${p.bascul.prev}</span></td>
+      <td class="bascul ${isDown ? 'bascul-down' : 'bascul-up'}">${isDown ? '↓' : '↑'} ${p.bascul.prev} → ${p.bascul.curr}</td>
+      <td class="td-num">${fmtNum(p.roi)}</td>
+    </tr>`;
+  }).join('');
+
+  const pages = Math.ceil(basculs.length / PAGE_SIZE);
+  document.getElementById('pag-bascul').innerHTML =
+    `<span>${basculs.length} basculements</span>` +
+    (pages > 1 ? ` <button onclick="changePageBascul(${STATE.pageBascul-1})" ${STATE.pageBascul===1?'disabled':''}>←</button>
+      Page ${STATE.pageBascul}/${pages}
+      <button onclick="changePageBascul(${STATE.pageBascul+1})" ${STATE.pageBascul===pages?'disabled':''}>→</button>` : '');
+}
+
+// ══════════════════════════════════════════════
+//  RENDER ALL
+// ══════════════════════════════════════════════
+function renderAll() {
+  renderKPIs();
+  renderChartStatut();
+  renderChartCampCosts();
+  renderPillsOverview();
+  renderTableOverview();
+  renderTableCampagnes();
+  renderChartCampStatut();
+  renderClassification();
+  renderHistorique();
+  document.getElementById('period-display').textContent = `${dateStr(CFG.PERIODE_JOURS)} → ${dateStr(1)}`;
+  document.getElementById('last-refresh').textContent = 'Mis à jour ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+}
+
+// ══════════════════════════════════════════════
+//  INTERACTIONS
+// ══════════════════════════════════════════════
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  document.getElementById('nav-' + id).classList.add('active');
+  const titles = { overview: 'Vue générale', campagnes: 'Campagnes', classification: 'Classification produits', historique: 'Historique & basculements' };
+  document.getElementById('topbar-title').textContent = titles[id] || id;
+}
+
+function setStatutFilter(v) {
+  STATE.filterStatut = v;
+  STATE.page = 1;
+  renderPillsOverview();
+  renderTableOverview();
+}
+
+function onGlobalCampagneFilter(v) {
+  STATE.filterCampagne = v;
+  STATE.page = 1;
+  renderTableOverview();
+}
+
+function onGlobalStatutFilter(v) {
+  STATE.filterStatut = v;
+  STATE.page = 1;
+  renderPillsOverview();
+  renderTableOverview();
+  document.getElementById('global-statut-filter').value = v;
+}
+
+function onSearch(v) {
+  STATE.searchQuery = v.toLowerCase();
+  STATE.page = 1;
+  renderTableOverview();
+}
+
+function setTableSort(col) {
+  if (STATE.tableSort.col === col) STATE.tableSort.dir = STATE.tableSort.dir === 'desc' ? 'asc' : 'desc';
+  else { STATE.tableSort.col = col; STATE.tableSort.dir = 'desc'; }
+  STATE.page = 1;
+  renderTableOverview();
+}
+
+function setCampSort(col) {
+  if (STATE.campSort.col === col) STATE.campSort.dir = STATE.campSort.dir === 'desc' ? 'asc' : 'desc';
+  else { STATE.campSort.col = col; STATE.campSort.dir = 'desc'; }
+  renderTableCampagnes();
+}
+
+function changePage(p) {
+  const filtered = getFilteredProds();
+  const pages = Math.ceil(filtered.length / PAGE_SIZE);
+  if (p < 1 || p > pages) return;
+  STATE.page = p;
+  renderTableOverview();
+}
+
+function changePageBascul(p) {
+  const basculs = STATE.prods30j.filter(x => x.bascul);
+  const pages = Math.ceil(basculs.length / PAGE_SIZE);
+  if (p < 1 || p > pages) return;
+  STATE.pageBascul = p;
+  renderHistorique();
+}
+
+// ══════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════
+function setLoading(show, text = '', step = '') {
+  document.getElementById('loading-overlay').style.display = show ? 'flex' : 'none';
+  document.getElementById('loading-text').textContent = text;
+  document.getElementById('loading-step').textContent = step;
+}
+
+function setLoadingStep(step) {
+  document.getElementById('loading-step').textContent = step;
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  setTimeout(() => t.style.display = 'none', 5000);
+}
+
+async function startDashboard() {
+  const key = document.getElementById('api-key-input').value.trim();
+  if (!key.startsWith('sk-ant-')) { showToast('Clé API invalide — doit commencer par sk-ant-'); return; }
+  STATE.apiKey = key;
+  localStorage.setItem('bati_api_key', key);
+
+  document.getElementById('setup-screen').style.display = 'none';
+  document.getElementById('app-layout').style.display = 'flex';
+  setLoading(true, 'Connexion à Google Ads...', 'Préparation des requêtes');
+
+  try {
+    await loadData();
+    renderAll();
+  } catch (e) {
+    showToast('Erreur : ' + e.message);
+    console.error(e);
+  } finally {
+    setLoading(false);
+  }
+}
+
+async function refreshData() {
+  setLoading(true, 'Actualisation...', 'Interrogation de Google Ads');
+  try {
+    await loadData();
+    renderAll();
+  } catch (e) {
+    showToast('Erreur actualisation : ' + e.message);
+  } finally {
+    setLoading(false);
+  }
+}
+
+// Auto-login si clé déjà stockée
+window.addEventListener('load', () => {
+  const saved = localStorage.getItem('bati_api_key');
+  if (saved) {
+    document.getElementById('api-key-input').value = saved;
+    startDashboard();
+  }
+});
+</script>
+</body>
+</html>
